@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-4220
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.utilityconstructionprojects.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-4220")
+  (:iri-base "https://itonami.cloud/ns/utility-construction-projects#")
+
+  (class :utility-construction-projects/ConstructionProject
+    (:extends [:kotoba/Resource])
+    (:implements [:utility-construction-projects/DomainGovernedArtifact])
+    (:primary-key :utility-construction-projects/entityId)
+    (:required [:utility-construction-projects/entityId :utility-construction-projects/projectName :utility-construction-projects/utilityType :utility-construction-projects/status :utility-construction-projects/startDate :utility-construction-projects/endDate :utility-construction-projects/budgetEstimate])
+    (:invariant "No excavation may proceed without a valid, unexpired excavation permit and a completed site verification record with buriedUtilityStrikeRisk")
+    (:meaning "Invariant enforcement"))
+
+  (class :utility-construction-projects/ExcavationPermit
+    (:extends [:kotoba/Resource])
+    (:implements [:utility-construction-projects/DomainGovernedArtifact])
+    (:primary-key :utility-construction-projects/entityId)
+    (:required [:utility-construction-projects/entityId :utility-construction-projects/permitNumber :utility-construction-projects/issuedDate :utility-construction-projects/expiryDate :utility-construction-projects/issuingAuthority :utility-construction-projects/isValid])
+    (:invariant "Utility locate responses must be received at least 48 hours before any scheduled excavation start date.")
+    (:meaning "Scheduling constraint"))
+
+  (class :utility-construction-projects/UtilityLocateRequest
+    (:extends [:kotoba/Resource])
+    (:implements [:utility-construction-projects/DomainGovernedArtifact])
+    (:primary-key :utility-construction-projects/entityId)
+    (:required [:utility-construction-projects/entityId :utility-construction-projects/requestDate :utility-construction-projects/responseDate :utility-construction-projects/utilityTypesToLocate :utility-construction-projects/digSiteAddress :utility-construction-projects/isResponseReceived])
+    (:invariant "Any proposal attempting equipment control or utility tie-in authorization is unconditionally blocked by the governor and cannot be overridde")
+    (:meaning "Authority boundary"))
+
+  (class :utility-construction-projects/SiteVerificationRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:utility-construction-projects/DomainGovernedArtifact])
+    (:primary-key :utility-construction-projects/entityId)
+    (:required [:utility-construction-projects/entityId :utility-construction-projects/verificationDate :utility-construction-projects/verifierName :utility-construction-projects/safetyChecklistCompleted :utility-construction-projects/buriedUtilityStrikeRisk :utility-construction-projects/notes])
+    (:invariant "Every governor proposal must carry a submittedBy identifier and a submittedAt timestamp; decisions must include a decisionReason.")
+    (:meaning "Accountability record"))
+
+  (class :utility-construction-projects/GovernorProposal
+    (:extends [:kotoba/Resource])
+    (:implements [:utility-construction-projects/DomainGovernedArtifact])
+    (:primary-key :utility-construction-projects/entityId)
+    (:required [:utility-construction-projects/entityId :utility-construction-projects/proposalType :utility-construction-projects/submittedBy :utility-construction-projects/submittedAt :utility-construction-projects/governorDecision :utility-construction-projects/decisionReason :utility-construction-projects/isOverridable])
+    (:invariant "Notifications for permit expiry or locate response deadlines must be dispatched at least 24 hours before the relevant event.")
+    (:meaning "Alerting invariant"))
+
+  (class :utility-construction-projects/NotificationLog
+    (:extends [:kotoba/Resource])
+    (:implements [:utility-construction-projects/DomainGovernedArtifact])
+    (:primary-key :utility-construction-projects/entityId)
+    (:required [:utility-construction-projects/entityId :utility-construction-projects/notificationType :utility-construction-projects/recipientChannel :utility-construction-projects/sentAt :utility-construction-projects/leadTimeMinutes :utility-construction-projects/isDelivered])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A log entry recording outbound notifications related to construction project milestones."))
+
+  (relation :utility-construction-projects/projectHasPermit
+    (:from :utility-construction-projects/ConstructionProject)
+    (:to :utility-construction-projects/ExcavationPermit)
+    (:foreign-key :utility-construction-projects/entityId))
+
+  (relation :utility-construction-projects/projectHasLocateRequest
+    (:from :utility-construction-projects/ConstructionProject)
+    (:to :utility-construction-projects/UtilityLocateRequest)
+    (:foreign-key :utility-construction-projects/entityId))
+
+  (relation :utility-construction-projects/locateRequestRequiresVerification
+    (:from :utility-construction-projects/UtilityLocateRequest)
+    (:to :utility-construction-projects/SiteVerificationRecord)
+    (:foreign-key :utility-construction-projects/entityId))
+
+  (relation :utility-construction-projects/projectHasGovernorProposal
+    (:from :utility-construction-projects/ConstructionProject)
+    (:to :utility-construction-projects/GovernorProposal)
+    (:foreign-key :utility-construction-projects/entityId))
+
+  (relation :utility-construction-projects/governorProposalTriggersNotification
+    (:from :utility-construction-projects/GovernorProposal)
+    (:to :utility-construction-projects/NotificationLog)
+    (:foreign-key :utility-construction-projects/entityId))
+
+  (action :utility-construction-projects/submit-excavation-permit
+    (:target :utility-construction-projects/ExcavationPermit)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Submit a new excavation permit record for a construction project."))
+
+  (action :utility-construction-projects/request-utility-locate
+    (:target :utility-construction-projects/UtilityLocateRequest)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Submit a utility locate request for buried infrastructure before excavation."))
+
+  (action :utility-construction-projects/record-site-verification
+    (:target :utility-construction-projects/SiteVerificationRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Log an on-site verification result including safety checklist and strike risk assessment."))
+
+  (action :utility-construction-projects/submit-governor-proposal
+    (:target :utility-construction-projects/GovernorProposal)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Submit a proposal to the Utility-Construction Governor for approval or hard-block."))
+
+  (action :utility-construction-projects/send-milestone-notification
+    (:target :utility-construction-projects/NotificationLog)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Dispatch a lead-time notification for a project milestone or permit expiry."))
+
+)

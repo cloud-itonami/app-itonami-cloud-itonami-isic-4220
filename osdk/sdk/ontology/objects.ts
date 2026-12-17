@@ -1,6 +1,6 @@
-export { ConstructionProject } from './objects/ConstructionProject.js';
-export { ExcavationPermit } from './objects/ExcavationPermit.js';
-export { GovernorProposal } from './objects/GovernorProposal.js';
-export { NotificationLog } from './objects/NotificationLog.js';
-export { SiteVerificationRecord } from './objects/SiteVerificationRecord.js';
-export { UtilityLocateRequest } from './objects/UtilityLocateRequest.js';
+export { RepositoryAnchor } from './objects/RepositoryAnchor.js';
+export { Isic4220ConceptNode } from './objects/Isic4220ConceptNode.js';
+export { Isic4220CrosswalkEdge } from './objects/Isic4220CrosswalkEdge.js';
+export { Isic4220Receipt } from './objects/Isic4220Receipt.js';
+export { Isic4220SchemeEntry } from './objects/Isic4220SchemeEntry.js';
+export { BunruiTaikeiScheme } from './objects/BunruiTaikeiScheme.js';
